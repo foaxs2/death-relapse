@@ -1565,12 +1565,12 @@ Transform:
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
   m_LocalRotation: {x: 0.33108884, y: 0.3572658, z: -0.1371415, w: 0.86251587}
-  m_LocalPosition: {x: 5.922345, y: 18.49261, z: 0.16034603}
+  m_LocalPosition: {x: 9.495627, y: 13.942524, z: 3.7336283}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 39.491, y: 32.521, z: 9.228}
+  m_LocalEulerAnglesHint: {x: 33.419, y: 46.822, z: 3.431}
 --- !u!114 &330585547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1631,8 +1631,12 @@ MonoBehaviour:
   targetHeightOffset: 1
   pitchAngle: 42
   yawAngle: 45
-  distance: 20
+  distance: 13.2
   fieldOfView: 35
+  enableAngleSwitch: 1
+  rotateCameraAction: {fileID: 0}
+  yawStepAngle: 90
+  rotationSmoothTime: 0.15
   smoothTime: 0.2
 --- !u!64 &334154561
 MeshCollider:

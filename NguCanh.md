@@ -12,6 +12,7 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 - **Trạng thái hiện tại (Tuần 7 – `v0.9` + ranh giới cổng Boss & Tạm Dừng):** Đã hoàn thiện hạ tầng DevSecOps (FastAPI Telemetry Proxy chạy Docker thật `p95 = 3.70 ms`, `.NET 8` NUnit 22/22 PASS, `pytest` 13/13 PASS), bổ sung ranh giới cổng `Fix2_GateBoss` và màn hình Tạm Dừng phím `ESC`, đã kiểm tra không lỗi và push lên `origin/main`.
 - **Cổng Boss (`BossAttackController.cs`):** Gắn `arenaGateTransform = Fix2_GateBoss` trong `SampleScene.unity`. Khi Knight còn ở khu Nhà thờ (chưa qua cổng `Fix2_GateBoss`), AI Boss đứng yên không phát hiện hay di chuyển; sau khi Knight bước vào bãi Boss, AI Boss kích hoạt nhưng luôn bị kẹp tại mép trong cổng (`ClampBossPositionAtGate`) nên không thể đi qua cổng ra ngoài nhà thờ hay đánh xuyên cổng.
 - **Tạm Dừng phím `ESC` (`PauseMenuOverlay.cs`):** Gắn trên `/Canvas` (Input System mới `InputAction`), bấm `ESC` ngưng game (`Time.timeScale = 0`, `AudioListener.pause = true`) và chỉ hiển thị đúng 1 dòng chữ **`Tạm Dừng`**; bấm phím bất kỳ để tiếp tục. Có chống xung đột cùng frame với `FirstTimeControlsOverlay` (`H`/`ESC`).
+- **Đổi góc quay Camera (`CameraFollow.cs` & `FirstTimeControlsOverlay.cs`):** Bấm `Left Alt` xoay mượt trên quỹ đạo tròn cố định độ cao/khoảng cách (`SmoothDamp` riêng điểm ngắm, hết nhấp nhô chóng mặt), đã đồng bộ `distance = 13.2` trong `SampleScene.unity`, bổ sung dòng hướng dẫn `Alt trái` vào bảng mở đầu và biên dịch sạch 0 lỗi qua Unity MCP.
 - **Kiểm thử tự động:** Unity EditMode đạt **16/16 PASS** (0 lỗi Console), `.NET 8` CI đạt 22/22 PASS, Python `pytest` đạt 13/13 PASS.
 - **Việc tiếp theo:** Xuất 2 bản Build A/B (`GroupA_NoTelegraph` / `GroupB_WithTelegraph`), kiểm tra GitHub Actions CI xanh và cập nhật tag/Release `v0.9` nếu muốn bao gồm bản cổng Boss + Tạm Dừng mới nhất.
 ---
@@ -671,3 +672,30 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 - **Tôi đã kiểm tra / chỉnh sửa:** đã kiểm tra theo quyết định không thấy lỗi gì.
 - **Việc tiếp theo:** Xuất 2 bản Build A/B và kiểm tra GitHub Actions CI xanh trên `main`.
 - **Commit:** [AI] feat: chặn AI Boss ngoài cổng và thêm Tạm Dừng bằng ESC
+## [2026-12-03 19:00] Bổ sung đổi góc quay camera bằng phím Left Alt
+- **Công cụ/model:** Gemini (Antigravity)
+- **Yêu cầu của tôi (tóm tắt):** Thêm tính năng cho phép bấm phím ALT trái (`Left Alt`) để đổi góc quay camera trong game nhằm tránh trường hợp camera bị vật cản che khuất, và cập nhật `NguCanh.md`.
+- **AI đã làm (file tạo/sửa):**
+  - Sửa `Assets/Scripts/Core/CameraFollow.cs`: dùng Input System mới (`InputAction` lắng nghe `<Keyboard>/leftAlt`, có thể gán đè bằng `InputActionReference` tùy chọn trong Inspector), thêm các tham số `[SerializeField]` (`enableAngleSwitch`, `yawStepAngle = 90f`, `rotationSmoothTime = 0.15f`), hàm `CycleCameraAngle()` xoay `targetYawAngle` mỗi bước `90°` và nội suy mượt bằng `Mathf.SmoothDampAngle` trong `LateUpdate()`; bỏ qua input khi đang Tạm Dừng (`PauseMenuOverlay.IsGamePaused` hoặc `Time.timeScale <= 0f`).
+  - Cập nhật `NguCanh.md`.
+- **Quyết định kỹ thuật và lý do:** Tự tạo fallback `InputAction("<Keyboard>/leftAlt")` bật trong `OnEnable()`, tắt trong `OnDisable()` và `Dispose()` trong `OnDestroy()` (cùng mẫu với `PauseMenuOverlay.cs`) để tính năng hoạt động ngay mà không cần chỉnh sửa `InputSystem_Actions.inputactions` hay file `.unity`. Giữ nguyên biến `yawAngle` gốc trên Inspector và tách riêng `currentYawAngle`/`targetYawAngle` để không làm lệch cấu hình gốc khi xem trước trong Scene View (`OnValidate`). `PlayerMovement.cs` đã tự động quy đổi WASD và raycast chuột theo `Camera.main` nên không cần sửa code điều khiển nhân vật.
+- **Chưa kiểm chứng / rủi ro:** Chưa biên dịch và chưa chạy thử trong Unity Editor Play Mode; trên Windows, nếu nhấn giữ `Left Alt` cùng lúc với một số phím hệ thống (như `Alt+Tab` hoặc `Alt+F4`) sẽ kích hoạt phím tắt của hệ điều hành.
+- **Cách kiểm tra đề xuất:** Mở `SampleScene.unity` trong Unity Editor, bấm Play, kiểm tra không có lỗi Console; di chuyển gần vật cản rồi bấm `Left Alt` nhiều lần để xác nhận camera xoay mượt từng góc `90°` (4 góc quanh nhân vật), phím WASD và hướng chém theo chuột vẫn khớp với góc nhìn mới; bấm `ESC` vào Tạm Dừng rồi bấm `Left Alt` để xác nhận camera không bị xoay khi đang pause.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Kiểm tra thực tế trong Unity Editor Play Mode và commit khi người dùng xác nhận.
+- **Commit:** Chưa commit (chờ người dùng yêu cầu/xác nhận)
+## [2026-12-03 19:15] Sửa lỗi xoay camera bị nhấp nhô, đồng bộ khoảng cách và cập nhật hướng dẫn Alt trái
+- **Công cụ/model:** Gemini (Antigravity), Unity MCP
+- **Yêu cầu của tôi (tóm tắt):** Biên dịch bằng Unity MCP; sửa tình trạng camera bị lên-xuống gây chóng mặt khi xoay bằng `Left Alt`; đồng bộ góc/vị trí camera mới chỉnh để không bị reset về góc cũ khi bấm Play; thêm 1 dòng hướng dẫn về phím `Alt trái` ở bảng hướng dẫn mở đầu.
+- **AI đã làm (file tạo/sửa):**
+  - Sửa `Assets/Scripts/Core/CameraFollow.cs`: tách `Vector3.SmoothDamp` sang làm mượt điểm ngắm `smoothedFocusPoint` thay vì làm mượt trực tiếp `transform.position`; đặt camera trực tiếp trên quỹ đạo tròn `smoothedFocusPoint + desiredRotation * Vector3.back * distance` để giữ cố định độ cao Y và khoảng cách khi xoay góc ngang `yaw`.
+  - Sửa `Assets/Scripts/UI/FirstTimeControlsOverlay.cs`: thêm dòng `Alt trái : Đổi góc quay camera` vào bảng hướng dẫn mở đầu và điều chỉnh nhẹ cỡ chữ (`25`) + chiều cao khung chữ (`255`) để hiển thị cân đối.
+  - Cập nhật `Assets/Scenes/SampleScene.unity` qua Unity MCP: chỉnh `CameraFollow.distance` trên `/Main Camera` từ `20` về `13.2` (khớp vị trí `(10, 14, 3.3)` mà người dùng vừa đặt ở Transform) và lưu scene.
+  - Biên dịch và kiểm tra Console qua Unity MCP (`script.recompile`: `up_to_date`, `console.status`: `compilationFailed = false`, `consoleErrors = 0`, `consoleWarnings = 0`).
+  - Cập nhật `NguCanh.md`.
+- **Quyết định kỹ thuật và lý do:** Nguyên nhân camera bị lên-xuống chóng mặt trước đó là do `Vector3.SmoothDamp` nội suy vị trí camera theo đường thẳng (cắt dây cung) khi góc xoay đang thay đổi trên cung tròn, làm khoảng cách và độ cao tương đối tới Player bị co giãn rồi bật lại. Khi chuyển sang làm mượt `smoothedFocusPoint` và tính vị trí camera trực tiếp từ góc `currentYawAngle`, camera luôn trượt đúng trên cung tròn cố định độ cao. Đồng bộ `CameraFollow.distance = 13.2` giải quyết việc `ApplyCameraSettingsImmediate()` kéo camera ra xa `20m` khi bấm Play (do người dùng chỉnh ở `Transform` thay vì trong `CameraFollow`).
+- **Chưa kiểm chứng / rủi ro:** Đã biên dịch sạch 0 lỗi và lưu scene qua Unity MCP; chưa trực tiếp bấm `Left Alt` và mở bảng hướng dẫn trong Play Mode để kiểm tra cảm giác xoay thực tế bằng mắt.
+- **Cách kiểm tra đề xuất:** Bấm Play trong `SampleScene.unity`, kiểm tra góc nhìn khởi đầu giữ nguyên cự ly gần (`distance = 13.2`), bấm phím `H` (hoặc Reset onboarding flag) xem dòng `Alt trái : Đổi góc quay camera` hiển thị gọn gàng không đè nút, sau đó bấm `Left Alt` nhiều lần để xác nhận camera xoay ngang êm, không còn nhấp nhô lên-xuống.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Kiểm tra thực tế trong Play Mode, nếu hài lòng thì commit cùng `NguCanh.md`.
+- **Commit:** [AI] feat: thêm xoay camera bằng Left Alt và hướng dẫn mở đầu
