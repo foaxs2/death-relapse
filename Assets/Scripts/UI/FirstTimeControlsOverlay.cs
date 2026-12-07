@@ -333,7 +333,7 @@ public class FirstTimeControlsOverlay : MonoBehaviour
             "<color=#EBC566><b>WASD</b></color> :  Di chuyển\n" +
             "<color=#EBC566><b>Chuột trái</b></color> :  Tấn công\n" +
             "<color=#EBC566><b>Space</b></color> :  Né\n" +
-            "<color=#EBC566><b>Alt trái</b></color> :  Đổi góc quay camera\n" +
+            "<color=#EBC566><b>Giữ Chuột phải + Kéo chuột</b></color> :  Xoay góc nhìn\n" +
             "<color=#EBC566><b>Phím H</b></color> :  Bật / Tắt bảng hướng dẫn\n\n" +
             "<color=#E05A5A><b>Mục tiêu:</b></color>  Quan sát động tác ra đòn của Boss, né tránh đúng nhịp và hạ gục Boss.";
 
