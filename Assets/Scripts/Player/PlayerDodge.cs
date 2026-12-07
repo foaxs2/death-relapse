@@ -18,7 +18,7 @@ public class PlayerDodge : MonoBehaviour
 
     [Header("Roll Mechanics")]
     [Tooltip("Tốc độ di chuyển lướt về phía trước khi đang lăn (m/s). Quyết định trực tiếp quãng đường lăn né mà không đổi thời lượng I-frame")]
-    [SerializeField] private float rollSpeed = 7.8f;
+    [SerializeField] private float rollSpeed = 7.0f;
 
     [Tooltip("Tổng thời gian thực hiện động tác lăn (giây) - nên khớp với độ dài animation lăn")]
     [SerializeField] private float rollDuration = 0.75f;

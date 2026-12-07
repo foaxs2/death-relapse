@@ -187,8 +187,8 @@ public class PlayerAttackController : MonoBehaviour
         if (playerDodge != null && playerDodge.IsRolling) return false;
         if (Time.time < lastAttackEndTime + lastRestTime) return false;
 
-        // Cửa sổ combo tính từ lúc bấm chuột của nhát trước: quá hạn thì quay lại nhát đầu
-        if (Time.time > lastAttackStartTime + comboResetTime)
+        // Cửa sổ combo tính từ lúc nhát trước kết thúc (khớp Tooltip, không bị hụt do độ dài animation)
+        if (lastAttackEndTime > 0f && Time.time > lastAttackEndTime + comboResetTime)
         {
             nextStepIndex = 0;
         }
