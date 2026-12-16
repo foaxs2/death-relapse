@@ -9,12 +9,12 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 > AI ghi đè khối này mỗi lần cập nhật, tối đa 25 dòng.
 
 - **Đề tài:** Death Relapse, đồ án chuyên ngành (boss-rush 3D, camera nghiêng từ trên xuống kiểu Hades, thí nghiệm A/B telegraph + Telemetry).
-- **Trạng thái hiện tại (Tuần 9 – `v1.0-rc1` + tinh chỉnh combat Player):** Đã commit & push đợt 1 (`b556b54`: `URP_TelegraphOverlay.shader`, xoay camera Chuột phải + `SphereCastNonAlloc`, giảm `rollSpeed` xuống `7.8`). Sau đó tiếp tục thử nghiệm chỉnh `Slash2` trong Blender, chuyển nhát chém 1 sang `Slash1.fbx`, căn vệt kiếm khí (`BladeBase`/`BladeTip`), sửa cửa sổ combo (`comboResetTime`), và giảm thêm 10% tầm lăn né (`rollSpeed = 7.0`).
-- **Telegraph & Camera (`b556b54`):** Shader `URP_TelegraphOverlay.shader` (`Queue = Transparent+100`, `ZTest Always`) đè rõ lên 11.550 cụm hoa 3D; `CameraFollow.cs` xoay mượt bằng giữ Chuột phải + kéo ngang và chống xuyên tường bằng `Physics.SphereCastNonAlloc` (0 B GC Alloc).
-- **Nhát chém 1 & Combo (`PlayerAttackController.cs` & `PlayerAnimator.controller`):** Gắn `Slash1.fbx` (`1.67s`, Humanoid `Create From This Model`, khóa Root Transform) vào state `Slash2` (`Steps[0]`), căn `BladeBase`/`BladeTip` khớp lưới kiếm `Object_4` (giữ nguyên `Object_4`), chỉnh `attackDuration = 1.67`, `hitWindowStart = 0.55`, `hitWindowEnd = 1.05`, `wave.lifetime = 0.40`. Sửa mốc `comboResetTime` sang tính từ `lastAttackEndTime` (tăng lên `1.8s` trên `/Knight`) để chém liên tiếp nhát 1 → nhát 2 không bị reset.
-- **Lăn né (`PlayerDodge.cs`):** Giảm thêm ~10% `rollSpeed` từ `7.8` xuống `7.0` trên `/Knight` và mặc định script; giữ nguyên 100% `rollDuration = 0.75s`, `rollCooldown = 0.15s`, `iFrameStartTime = 0.05s`, `iFrameDuration = 0.40s`.
-- **Kiểm thử tự động:** Unity EditMode đạt **16/16 PASS**, `.NET 8` NUnit `DeathRelapse.CoreTests` đạt **22/22 PASS**; đã lưu `SampleScene.unity`.
-- **Việc tiếp theo:** Người dùng điền nhận xét kiểm tra vào `NguCanh.md`, kiểm tra lại `Steps[0].animationSpeed` (đang là `0.5` khi soi chậm) nếu muốn trả về tốc độ chiến đấu chuẩn, và xác nhận trước khi commit đợt chỉnh sửa combat mới.
+- **Trạng thái hiện tại (Tuần 9 – `v1.0-rc1` + tinh chỉnh combat & audio):** Đã commit & push `b556b54` (Telegraph Overlay, xoay camera Chuột phải + `SphereCastNonAlloc`) và `dfe894b` (`Slash1.fbx`, căn `BladeBase`/`BladeTip`, sửa `comboResetTime`, giảm `rollSpeed = 7.0`). Mới nhất: tinh chỉnh `CombatAudioController.cs` cắt đoạn rít đầu và đuôi gió thừa của `BossSlash_2.mp3` cho đòn Strong Attack của Boss.
+- **Âm thanh Strong Attack (`CombatAudioController.cs`):** Thêm `bossStrongSlashStartThreshold = 0.40` (cắt đoạn rít nhẹ `0.00s..0.90s`, nhảy thẳng vào tiếng đập nổ) và `maxBossStrongSlashDuration = 0.85s` (cắt đuôi gió `1.75s..2.60s`, giữ fade-out mượt `35ms`).
+- **Nhát chém 1 & Combo (`PlayerAttackController.cs` & `PlayerAnimator.controller`):** Dùng `Slash1.fbx` (`1.67s`), `BladeBase`/`BladeTip` khớp `Object_4`, `comboResetTime = 1.8s` tính từ `lastAttackEndTime`.
+- **Lăn né (`PlayerDodge.cs`):** `rollSpeed = 7.0`, giữ nguyên 100% `iFrameStartTime = 0.05s`, `iFrameDuration = 0.40s`.
+- **Kiểm thử tự động:** Unity EditMode đạt **16/16 PASS** (0 lỗi Console).
+- **Việc tiếp theo:** Người dùng tự nghe test đòn Strong Attack của Boss trong Play Mode (tinh chỉnh 2 thanh trên `/BattleManager > CombatAudioController` nếu cần), sau đó xác nhận để commit và build lại 2 bản Group A / Group B.
 ---
 
 ## Nhật ký
@@ -735,3 +735,15 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 - **Tôi đã kiểm tra / chỉnh sửa:** 
 - **Việc tiếp theo:** Người dùng tự điền nhận xét kiểm tra vào ô trên, chỉnh lại `Steps[0].animationSpeed` nếu cần, và xác nhận để commit.
 - **Commit:** [AI] feat: cập nhật Slash1, sửa combo và giảm tầm lăn né
+## [2026-12-16 22:32] Cắt đoạn rít đầu và đuôi gió thừa của BossSlash_2 cho đòn Strong Attack
+- **Công cụ/model:** Gemini (Antigravity), Unity MCP
+- **Yêu cầu của tôi (tóm tắt):** Khắc phục lỗi đòn Strong Attack của Boss khi đập xuống đất xong khoảng `0.3–0.6s` sau vẫn còn tiếng gió thổi kéo dài không ăn nhập.
+- **AI đã làm (file tạo/sửa):**
+  - Sửa `Assets/Scripts/Audio/CombatAudioController.cs`: thêm 2 field `[SerializeField]` là `bossStrongSlashStartThreshold` (mặc định `0.40f`) và `maxBossStrongSlashDuration` (mặc định `0.85f`), áp dụng trong `PrepareAllClips()` cho `preparedBossSlash2` (`BossSlash_2.mp3`).
+  - Kiểm chứng biên dịch sạch (0 errors, 0 warnings) và chạy toàn bộ Unity EditMode Tests đạt **16/16 PASS**; mở lại `Assets/Scenes/SampleScene.unity`.
+- **Quyết định kỹ thuật và lý do:** Đo biên độ sóng âm của `BossSlash_2.mp3` (`3.02s`) cho thấy `0.00s..0.90s` là đoạn rít nhẹ (`peak 0.20..0.38`), `0.90s..1.70s` là tiếng đập nổ chính (`peak 0.90..1.00`), và `1.70s..2.60s` là đuôi gió thừa. Nâng ngưỡng cắt đầu lên `0.40f` và giới hạn thời lượng `0.85s` (kèm fade-out `35ms` sẵn có trong `PrepareSingleClip`) giúp tiếng đập nổ khớp ngay lúc Boss chạm đất và ngắt gọn trước khi phát tiếng gió, giữ 0 GC Alloc và không sửa file `.mp3` gốc.
+- **Chưa kiểm chứng / rủi ro:** AI không nghe được trực tiếp âm thanh qua Unity MCP nên chưa đánh giá bằng tai; cần người dùng nghe trực tiếp trong Play Mode.
+- **Cách kiểm tra đề xuất:** Bấm Play trong `SampleScene.unity`, dụ Boss tung đòn `StrongRedAttack` (`BoxLine`), nghe tiếng gồng -> đập đất xem tiếng đập có khớp hình và hết tiếng gió thừa chưa; có thể kéo trực tiếp `Boss Strong Slash Start Threshold` (`0.35–0.45`) và `Max Boss Strong Slash Duration` (`0.70–1.00s`) trên `/BattleManager > CombatAudioController`.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Người dùng nghe test thực tế trong Play Mode, tinh chỉnh nếu cần rồi xác nhận commit trước khi build lại Group A / Group B.
+- **Commit:** [AI] fix: cắt rít đầu và đuôi gió âm thanh Boss Strong Attack

@@ -48,6 +48,14 @@ public class CombatAudioController : MonoBehaviour
     [Min(0.2f)]
     [SerializeField] private float maxBossWindupDuration = 1.6f;
 
+    [Tooltip("Ngưỡng biên độ để cắt bỏ đoạn rít nhẹ đầu clip BossSlash_2, nhảy thẳng vào khoảnh khắc đập đất mạnh")]
+    [Range(0.02f, 0.85f)]
+    [SerializeField] private float bossStrongSlashStartThreshold = 0.40f;
+
+    [Tooltip("Thời lượng tối đa giữ lại cho âm đập đòn mạnh BossSlash_2 (giây) để cắt bỏ tiếng gió thừa phía sau")]
+    [Range(0.2f, 2.5f)]
+    [SerializeField] private float maxBossStrongSlashDuration = 0.85f;
+
     [Tooltip("Thời lượng mỗi tiếng bước chân đơn lẻ trích xuất từ FootSteps_Knight.mp3 (giây)")]
     [Range(0.12f, 0.35f)]
     [SerializeField] private float singleFootstepDuration = 0.22f;
@@ -261,7 +269,7 @@ public class CombatAudioController : MonoBehaviour
         preparedHurt = PrepareSingleClip(playerHurtClip, "Prepared_PlayerHurt", 0.02f, -1f);
         preparedBossWindup = PrepareSingleClip(bossWindupClip, "Prepared_BossWindup", 0.02f, maxBossWindupDuration);
         preparedBossSlash1 = PrepareSingleClip(bossSlash1Clip, "Prepared_BossSlash1", 0.02f, -1f);
-        preparedBossSlash2 = PrepareSingleClip(bossSlash2Clip, "Prepared_BossSlash2", 0.02f, -1f);
+        preparedBossSlash2 = PrepareSingleClip(bossSlash2Clip, "Prepared_BossSlash2", bossStrongSlashStartThreshold, maxBossStrongSlashDuration);
         preparedFootsteps = ExtractFootstepVariants(knightFootstepsClip);
     }
 
