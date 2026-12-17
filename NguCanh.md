@@ -9,12 +9,10 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 > AI ghi đè khối này mỗi lần cập nhật, tối đa 25 dòng.
 
 - **Đề tài:** Death Relapse, đồ án chuyên ngành (boss-rush 3D, camera nghiêng từ trên xuống kiểu Hades, thí nghiệm A/B telegraph + Telemetry).
-- **Trạng thái hiện tại (Tuần 9 – `v1.0-rc1` + tinh chỉnh combat & audio):** Đã commit & push `b556b54` (Telegraph Overlay, xoay camera Chuột phải + `SphereCastNonAlloc`) và `dfe894b` (`Slash1.fbx`, căn `BladeBase`/`BladeTip`, sửa `comboResetTime`, giảm `rollSpeed = 7.0`). Mới nhất: tinh chỉnh `CombatAudioController.cs` cắt đoạn rít đầu và đuôi gió thừa của `BossSlash_2.mp3` cho đòn Strong Attack của Boss.
-- **Âm thanh Strong Attack (`CombatAudioController.cs`):** Thêm `bossStrongSlashStartThreshold = 0.40` (cắt đoạn rít nhẹ `0.00s..0.90s`, nhảy thẳng vào tiếng đập nổ) và `maxBossStrongSlashDuration = 0.85s` (cắt đuôi gió `1.75s..2.60s`, giữ fade-out mượt `35ms`).
-- **Nhát chém 1 & Combo (`PlayerAttackController.cs` & `PlayerAnimator.controller`):** Dùng `Slash1.fbx` (`1.67s`), `BladeBase`/`BladeTip` khớp `Object_4`, `comboResetTime = 1.8s` tính từ `lastAttackEndTime`.
-- **Lăn né (`PlayerDodge.cs`):** `rollSpeed = 7.0`, giữ nguyên 100% `iFrameStartTime = 0.05s`, `iFrameDuration = 0.40s`.
-- **Kiểm thử tự động:** Unity EditMode đạt **16/16 PASS** (0 lỗi Console).
-- **Việc tiếp theo:** Người dùng tự nghe test đòn Strong Attack của Boss trong Play Mode (tinh chỉnh 2 thanh trên `/BattleManager > CombatAudioController` nếu cần), sau đó xác nhận để commit và build lại 2 bản Group A / Group B.
+- **Trạng thái hiện tại (Tuần 10 – Chốt phát hành v1.0):** Đã cập nhật link Video Demo 3–5 phút vào `README.md`, hoàn thiện `LICENSE` (MIT) và bổ sung `ESC : Tạm dừng` trong `FirstTimeControlsOverlay.cs`. Người dùng đã build và kiểm chứng thành công 2 bản Windows x64 `v1.0` (Shader đè hoa và bảng phím `H` có `ESC` hiển thị chuẩn).
+- **Shader & Build A/B:** `URP_TelegraphOverlay.shader` (GUID `be2a52317f6eaf4586bd22b603ff063`) được tham chiếu trực tiếp bởi `M_Telegraph_Fill.mat` và `M_Telegraph_Outline.mat` trong `SampleScene.unity`, đã kiểm chứng hiển thị chuẩn trên bản build Standalone.
+- **Slide & Kiểm thử:** Có bộ 12 slide HTML tương tác (`Slides_DeathRelapse_Defense.html`, chưa track Git); 51/51 bài test tự động PASS (22 NUnit + 13 Pytest + 16 Unity EditMode) và `docker compose config` hợp lệ.
+- **Việc tiếp theo:** Commit và push `LICENSE`, `README.md`, `Assets/Scripts/UI/FirstTimeControlsOverlay.cs`, `NguCanh.md` lên `main`; kiểm tra GitHub Actions CI xanh 3/3 rồi mới tạo và push tag `v1.0`.
 ---
 
 ## Nhật ký
@@ -747,3 +745,46 @@ File này do AI cập nhật sau mỗi lần làm việc (xem quy tắc ở `GEM
 - **Tôi đã kiểm tra / chỉnh sửa:** 
 - **Việc tiếp theo:** Người dùng nghe test thực tế trong Play Mode, tinh chỉnh nếu cần rồi xác nhận commit trước khi build lại Group A / Group B.
 - **Commit:** [AI] fix: cắt rít đầu và đuôi gió âm thanh Boss Strong Attack
+## [2026-12-16 22:45] Kiểm toán phát hành v1.0, hoàn thiện README.md & LICENSE, chạy 51/51 test
+- **Công cụ/model:** Gemini (Antigravity), Unity MCP
+- **Yêu cầu của tôi (tóm tắt):** Thực hiện 4 nhiệm vụ Tuần 10 chốt bản phát hành 1.0: kiểm toán Shader/Build A-B/phím H/repo hygiene, tạo LICENSE, viết lại README.md bản cuối chuẩn rubric, chạy toàn bộ test tự động & kiểm tra Docker (không sửa BossAttackController.cs, không commit/push/tag).
+- **AI đã làm (file tạo/sửa):**
+  - Tạo LICENSE (MIT License 2026 – Nguyễn Quang Duy, kèm ghi chú tài nguyên bên thứ ba theo CREDITS.md).
+  - Sửa Assets/Scripts/UI/FirstTimeControlsOverlay.cs: bổ sung dòng ESC : Tạm dừng vào bảng hướng dẫn phím H (đảm bảo đủ WASD, Chuột trái, Space, Giữ Chuột phải + Kéo chuột, ESC, H và không nhắc Left Alt).
+  - Cập nhật README.md bản cuối 1.0 đầy đủ 7 mục (giới thiệu, liên kết demo/minh chứng, 4 cách chạy thực tế, kiến trúc & mã nguồn tự làm, bảng Trước–Sau & Pilot A/B, 5/5 NFR, nguồn tài nguyên & minh bạch AI).
+  - Kiểm chứng tự động thực tế: dotnet test **22/22 PASS**, pytest **13/13 PASS**, Unity EditMode qua Unity MCP **16/16 PASS** (tổng **51/51 PASS**), docker compose config --quiet exit  .
+- **Quyết định kỹ thuật và lý do:** Không chỉnh sửa ProjectSettings/GraphicsSettings.asset bằng tay (tuân thủ GEMINI.md) vì M_Telegraph_Fill.mat và M_Telegraph_Outline.mat đã tham chiếu trực tiếp URP_TelegraphOverlay.shader và được gắn trực tiếp trong SampleScene.unity. Giữ nguyên hằng số giao thức ClientVersion = "v0.9" giữa TelemetrySecurityCore.cs và 	elemetry-service/app/security.py để giữ 100% tương thích và 51/51 test PASS.
+- **Chưa kiểm chứng / rủi ro:** Chưa xuất bản dựng Windows x64 (DeathRelapse_v1.0_GroupA và GroupB) thực tế; link video demo 3–5 phút đang để placeholder [TODO_LINK_VIDEO_DEMO_3_5_PHUT]; trong working tree hiện có một số file Unity tự chạm (Assets/Settings/*, ProjectSettings/*, .vsconfig, BlenderWork/, DeathRelapse3D.slnx) cần người dùng rà soát trước khi commit.
+- **Cách kiểm tra đề xuất:** Mở README.md và LICENSE rà soát nội dung; mở SampleScene.unity bấm Play và nhấn phím H để xem dòng ESC : Tạm dừng; xuất lần lượt 2 bản Windows x64 bằng cách đổi BattleLoopManager.buildMode (GroupA_NoTelegraph / GroupB_WithTelegraph) rồi kiểm tra vùng báo đỏ đè hoa trên bản Group B .exe.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Xuất 2 bản build Windows x64 Group A / Group B, chèn link video demo 3–5 phút vào README.md, rà soát git status rồi xác nhận commit & tạo tag 1.0.
+- **Commit:** Chưa commit (chờ người dùng xác nhận)
+
+## [2026-12-16 23:42] Tạo bộ 12 Slide bảo vệ HTML tương tác kiểu trò chơi
+- **Công cụ/model:** Gemini (Antigravity)
+- **Yêu cầu của tôi (tóm tắt):** Tạo bộ slide thuyết trình HTML dưới 15 trang tham khảo `W09.pdf` và `Slides_Anthropic_KHMT.html`, có hiệu ứng đẹp và mang yếu tố "giống trò chơi" để xem qua và chỉnh sửa phục vụ bảo vệ đồ án trước hội đồng.
+- **AI đã làm (file tạo/sửa):**
+  - Tạo `Slides_DeathRelapse_Defense.html` (12 slide, ~1,5 MB tự đóng gói offline): trích xuất logo HUTECH từ `Slides_Anthropic_KHMT.html` và 10 ảnh chụp minh chứng thật từ `W09.pdf` (đấu trường 3D GothicPlateau, Build A/B, Shader v1.0-rc1, bảng phím H, màn hình THẤT BẠI khảo sát 1-click, Google Sheets `DR_DuLieu`, ảnh Pilot, kết quả CI 3/3 và `attack_demo_and_p95.py`).
+  - Tích hợp yếu tố trò chơi: Boss HP Progress Bar (Stelae Knight 3000 → 0 HP), nền hạt tro tàn Gothic, Mini-Simulator tương tác thử né đòn I-Frame giữa Build A và Build B ngay tại Slide 5 (cập nhật trực tiếp `T = H + D + M`), hiệu ứng âm thanh Web Audio API (tắt mặc định, bật bằng `M`).
+  - Kế thừa & nâng cấp tiện ích từ slide mẫu: click mở từng ý (`.frag`), ghi chú kịch bản 7 phút (`N`), chi tiết kỹ thuật C3/7 ADRs/AWS (`D`), 5 câu hỏi Hội đồng (`Q`), giải thích thuật ngữ pop-up (`.term`), đồng hồ 7 phút (`T`), chuyển giao diện Tối/Sáng (`L`), nạp video MP4 offline (Slide 8) và in PDF (`Ctrl+P`).
+  - Kiểm tra cú pháp JavaScript bằng `node --check` (exit 0) và cập nhật `NguCanh.md`.
+- **Quyết định kỹ thuật và lý do:** Giữ đúng cấu trúc 12 slide chuẩn Cẩm nang Phần B trong `W09.pdf` (dưới ngưỡng 15 trang, khớp kịch bản 6 phút 45 giây); nhúng ảnh JPEG nén base64 để file chạy độc lập 100% ngoại tuyến không lo mất link khi chiếu hội đồng; giữ nền tối cho khung sơ đồ SVG ở cả chế độ Sáng để viền vàng demo và luồng dữ liệu nổi bật.
+- **Chưa kiểm chứng / rủi ro:** Chưa mở kiểm tra hiển thị thực tế trên trình duyệt Chrome (do Chrome chưa bật Remote Debugging trên máy); cần người dùng mở trực tiếp trên trình duyệt kiểm tra độ vừa khít khung 1280×720, hiệu ứng và chế độ Sáng/Tối trên màn hình thực tế.
+- **Cách kiểm tra đề xuất:** Mở `Slides_DeathRelapse_Defense.html` bằng Chrome/Edge, bấm `F` toàn màn hình, đi qua 12 slide bằng phím `→`/`Space`, thử Mini-Simulator ở Slide 5 (chuyển Build A/B, bấm *Boss Ra Đòn* rồi nhấn `R` để né), thử bấm `N` (kịch bản), `Q` (5 câu hỏi Hội đồng), `T` (đồng hồ 7 phút), `L` (Sáng/Tối) và góp ý chỉnh sửa.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Người dùng xem duyệt bộ 12 slide và yêu cầu chỉnh sửa câu chữ, hình ảnh hoặc hiệu ứng nếu cần trước buổi bảo vệ chính thức.
+- **Commit:** Chưa commit (chờ người dùng xem duyệt và yêu cầu)
+
+## [2026-12-17 17:00] Chốt tài liệu v1.0 (README, LICENSE, phím ESC) và chuẩn bị đẩy lên main
+- **Công cụ/model:** Gemini (Antigravity)
+- **Yêu cầu của tôi (tóm tắt):** Cập nhật link Video Demo 3–5 phút (`https://drive.google.com/file/d/1Y3oLA6qwGoZDIQ12C9hjFiEOzLRnOIGY/view?usp=sharing`) vào `README.md`, ghi nhận kết quả build và kiểm chứng 2 bản Windows x64 `v1.0` vào `NguCanh.md`, chỉ commit các tệp sạch (`LICENSE`, `README.md`, `Assets/Scripts/UI/FirstTimeControlsOverlay.cs` và `NguCanh.md` đang được track) và push lên nhánh `main` để kiểm tra CI trước khi gắn tag `v1.0`.
+- **AI đã làm (file tạo/sửa):**
+  - Sửa `README.md`: thay `[TODO_LINK_VIDEO_DEMO_3_5_PHUT]` bằng liên kết Google Drive Video Demo `v1.0`.
+  - Cập nhật `NguCanh.md`: ghi nhận trạng thái chốt `v1.0` và nhật ký phiên làm việc.
+  - Chuẩn bị commit gồm 4 tệp được phép (`LICENSE`, `README.md`, `Assets/Scripts/UI/FirstTimeControlsOverlay.cs`, `NguCanh.md`), bỏ qua toàn bộ tệp Unity/IDE tự chạm (`SampleScene.unity`, `ProjectSettings/*`, `Assets/Settings/*`, `.vsconfig`, `DeathRelapse3D.slnx`, `BlenderWork/`, `GEMINI.md`).
+- **Quyết định kỹ thuật và lý do:** Chèn trực tiếp liên kết Video Demo công khai vào bảng mục 2 của `README.md`; giữ nguyên phần còn lại của working tree không stage để tránh rác lịch sử Git trước khi gắn tag `v1.0`. `NguCanh.md` đã được track từ trước trong Git (`git ls-files`) nên cập nhật và commit kèm theo quy tắc `GEMINI.md`.
+- **Chưa kiểm chứng / rủi ro:** Chưa kiểm tra trạng thái GitHub Actions CI sau khi push (cần chờ kết quả CI xanh 3/3 trước khi tạo tag `v1.0`).
+- **Cách kiểm tra đề xuất:** Truy cập tab Actions trên GitHub repo `foaxs2/death-relapse` kiểm tra 3/3 job CI xanh trên commit mới nhất rồi xác nhận tạo và push tag `v1.0`.
+- **Tôi đã kiểm tra / chỉnh sửa:** 
+- **Việc tiếp theo:** Kiểm tra GitHub Actions CI xanh 3/3 trên `main`, sau đó tạo và push tag `v1.0`.
+- **Commit:** [AI] docs: hoàn thiện README cuối, LICENSE và bổ sung phím ESC cho v1.0

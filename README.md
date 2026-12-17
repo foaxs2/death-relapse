@@ -1,170 +1,215 @@
-# Death Relapse
-Game boss-rush 3D (Unity 6) phục vụ nghiên cứu ảnh hưởng của cách báo đòn lên người chơi.
-## Chạy
-1. Cài Unity <ghi đúng phiên bản trong ProjectSettings/ProjectVersion.txt>.
-2. Mở project, mở scene `Assets/Scenes/SampleScene.unity`, bấm Play.
-## Điều khiển
-- `WASD`: Di chuyển quanh đấu trường (đồng bộ theo góc nhìn trên xuống kiểu Hades)
-- `Chuột trái`: Đánh combo 2 nhát kiếm (`Slash1` / `Slash2`)
-- `Space`: Lăn né có khung bất tử (I-frame)
-- `H`: Bật / Tắt bảng hướng dẫn điều khiển lần đầu (tự khóa tạm chiến đấu khi mở)
-- `F9`: Bật / Tắt công cụ đo NFR (FPS trung bình, 1% Low FPS trong 60s, thời gian nạp đấu trường `SceneLoadMs`)
-## Trạng thái (Đóng băng tính năng `v0.9` – Tuần 7)
-- **Gameplay & Arena:** Đấu trường Gothic 3D (`SampleScene.unity`), Knight (300 HP, combo 2 nhát, lăn né I-frame, tiếng bước chân khớp Animation Event), Boss Stelae Knight (3000 HP, 2 đòn `Red Attack` hình quạt + `Strong Red Attack` chữ nhật `BoxLine` kèm sóng xung kích nứt đất, bám địa hình).
-- **Thí nghiệm A/B & UX:** Chế độ Build A (`GroupA_NoTelegraph`) / Build B (`GroupB_WithTelegraph`), bảng hướng dẫn lần đầu (`FirstTimeControlsOverlay`), màn hình `THẤT BẠI` + khảo sát mở khóa Replay, 8 hiệu ứng âm thanh `.mp3` (Pixabay, đã ghi trong `CREDITS.md`).
-- **Bảo mật, Telemetry & DevSecOps:** Lõi bảo mật C# thuần (`TelemetrySecurityCore.cs`), chống sửa log cục bộ bằng `HMAC-SHA256`/`SHA-256`, chặn CSV/Formula Injection (OWASP A03), vá TC-12 gửi bù hàng đợi ngoại tuyến khi bấm Replay, Telemetry Security Proxy (FastAPI + Docker) và GitHub Actions CI (C# NUnit + Python pytest + Docker smoke test).
+# Death Relapse (`v1.0`)
 
-> **Khó, nhưng thua là do mình gà.**
+> **Khó, nhưng thua là do mình.**
 
-Game hành động 3D góc nhìn từ trên xuống (Unity, C#), làm trong đồ án chuyên ngành CMP436 (HUTECH, HK1 2026–2027).
-Game là công cụ để kiểm chứng một câu hỏi nghiên cứu về **độ khó công bằng**.
+## 1. Giới thiệu & Câu định vị đề tài
 
-- Sinh viên: Nguyễn Quang Duy · MSSV 2380600359 · Lớp 23DTHC7 · Chuyên ngành Công nghệ phần mềm
-- GVHD: TS. Nguyễn Quang Trung
+- **Tên đề tài:** *Death Relapse – Nghiên cứu ảnh hưởng của cơ chế báo đòn (Telegraph) của Boss lên khả năng nhận đúng loại đòn và cảm giác công bằng của người chơi trong game hành động 3D (Thí nghiệm đối chứng A/B).*
+- **Sinh viên thực hiện:** Nguyễn Quang Duy · **MSSV:** `2380600359` · **Lớp:** `23DTHC7` · Trường Đại học Công nghệ TP.HCM (HUTECH)
+- **Học phần:** CMP436 – Đồ án chuyên ngành (Cụm Game) · **GVHD:** TS. Nguyễn Quang Trung
+- **Công nghệ cốt lõi:** Unity 6.3 LTS (`6000.3.11f1`), URP, C#, Docker, FastAPI (Python 3.12), GitHub Actions CI.
 
-## Tên đề tài
+**Câu định vị:** Đồ án giải quyết vấn đề người chơi game hành động khó thường thua Boss mà không biết do mình phản ứng sai hay do game báo đòn không rõ, thông qua một game Boss-rush 3D đối chứng A/B (Nhóm A: không có vùng cảnh báo mặt sàn; Nhóm B: có vùng cảnh báo mặt sàn đồng bộ hình học với hitbox) kết hợp hệ thống ghi nhận dữ liệu tự động (`T = H + D + M`) và khảo sát cảm giác công bằng sau mỗi trận thua.
 
-**Phát triển Death Relapse: game hành động 2D có độ khó công bằng dựa trên mô hình báo đòn – phản ứng**
+**Mốc phiên bản:**
+- **`v0.9` (Đóng băng thực nghiệm Pilot):** Mốc đóng băng toàn bộ dữ liệu thực nghiệm đối chứng A/B trên người chơi thật (`DR_DuLieu`), cố định gameplay, hệ thống bảo mật Telemetry và CI.
+- **`v1.0` (Bản phát hành hoàn thiện):** Tích hợp vòng lặp cải tiến kỹ thuật sau Pilot gồm:
+  - Shader `Assets/Shaders/URP_TelegraphOverlay.shader` (`ZTest Always`, `Queue = Transparent+100`) giúp vùng báo đòn đỏ hiển thị nổi rõ đè lên **11.550 cụm hoa 3D** trên mặt sàn đấu trường.
+  - Xoay camera mượt bằng **Giữ Chuột phải + Kéo chuột** kết hợp chống xuyên tường/cột đá bằng `Physics.SphereCastNonAlloc` (tuyệt đối **0 B GC Alloc**).
+  - Tinh chỉnh cảm giác chiến đấu: giảm **30% cự ly lăn né** (`rollSpeed`), hoàn thiện nhịp combo `Slash1` / `Slash2`, căn chỉnh `BladeBase` / `BladeTip` và `comboResetTime`.
 
-*Developing Death Relapse: A Fair-Difficulty 2D Action Game Based on a Telegraph–Response Model*
+---
 
-## Câu định vị
+## 2. Các liên kết Demo & Minh chứng
 
-Đồ án giải quyết việc người chơi game hành động khó thường thua boss mà không biết do mình phản ứng sai hay do game báo đòn không rõ, cho người chơi 18–30 tuổi, đo bằng tỉ lệ nhận đúng loại đòn và tỉ lệ lần thua người chơi cho là do lỗi của mình.
+| Hạng mục | Liên kết / Ghi chú |
+|---|---|
+| Trang giới thiệu & tải bản dựng (itch.io) | [https://foaxxx.itch.io/prototype-ab](https://foaxxx.itch.io/prototype-ab) |
+| GitHub Releases – Bản cuối (`v1.0`) | [https://github.com/foaxs2/death-relapse/releases/tag/v1.0](https://github.com/foaxs2/death-relapse/releases/tag/v1.0) *(sẽ phát hành kèm 2 gói Windows x64 `GroupA` / `GroupB`)* |
+| GitHub Releases – Mốc đóng băng Pilot (`v0.9`) | [https://github.com/foaxs2/death-relapse/releases/tag/v0.9](https://github.com/foaxs2/death-relapse/releases/tag/v0.9) |
+| Video Demo 3–5 phút (bản `v1.0`) | [Google Drive – Video Demo v1.0](https://drive.google.com/file/d/1Y3oLA6qwGoZDIQ12C9hjFiEOzLRnOIGY/view?usp=sharing) |
+| Video Gameplay 30 giây | [Google Drive – Gameplay 30s](https://drive.google.com/file/d/1ZGR59J8qgP93WOdOtT_7NY4nLrlGB8Nt/view?usp=sharing) |
+| Dữ liệu thực nghiệm Google Sheets (`DR_DuLieu`) | [Google Sheets – DR_DuLieu](https://docs.google.com/spreadsheets/d/1_aC3oltYBc1o_pDG25k3yU_8zsTEz_7XBcDcml-3KG8/edit?usp=sharing) |
 
-## Câu hỏi nghiên cứu và giả thuyết
+---
 
-- **CH1.** Báo đòn đa kênh (màu + hình + âm), với thời lượng tính từ ngân sách phản ứng, có làm tăng tỉ lệ nhận đúng loại đòn so với báo đòn một kênh không?
-- **CH2.** Khi nhận đúng đòn nhiều hơn, người chơi có quy lần thua cho bản thân nhiều hơn không?
-- **H1.** Tỉ lệ nhận đúng loại đòn ở nhóm B cao hơn nhóm A ít nhất 20 điểm %.
-- **H2.** Tỉ lệ lần thua "do lỗi của mình" ở nhóm B cao hơn nhóm A ít nhất 20 điểm %.
+## 3. Hướng dẫn chạy sản phẩm
 
-## Bảng trước–sau
+### Cách 1: Chơi nhanh từ bản dựng Windows x64 (Standalone)
 
-| Chỉ số | Cách đo | Trước | Sau | Ngày đo | Bằng chứng |
-|---|---|---|---|---|---|
-| 1. Tỉ lệ nhận đúng loại đòn (%) | Log tự động từng đòn: số lần phản ứng đúng ÷ số đòn đã thấy | Nhóm A (đối chứng), dự kiến đo 13/11–20/11/2026 | *(để trống)* | *(để trống)* | *(để trống)* |
-| 2. Tỉ lệ lần thua do lỗi của mình (%) | Sau mỗi lần thua hỏi 1 câu: (a) mình phản ứng/chọn sai, hay (b) game khó hiểu/không công bằng? Tỉ lệ = số (a) ÷ số lần thua | Nhóm A (đối chứng), dự kiến đo 13/11–20/11/2026 | *(để trống)* | *(để trống)* | *(để trống)* |
+1. Tải bản dựng `DeathRelapse_v1.0_GroupA` (đối chứng, không có vùng báo đỏ mặt sàn) hoặc `DeathRelapse_v1.0_GroupB` (thực nghiệm, có vùng báo đỏ mặt sàn) từ [itch.io](https://foaxxx.itch.io/prototype-ab) hoặc GitHub Releases.
+2. Giải nén toàn bộ thư mục `.zip` ra ổ đĩa cục bộ (giữ nguyên thư mục `DeathRelapse3D_Data/` cùng cấp với tệp `.exe`).
+3. Chạy tệp `DeathRelapse3D.exe`.
 
-Mục tiêu: nhóm B cao hơn nhóm A ít nhất 20 điểm % ở mỗi chỉ số.
+**Bảng phím điều khiển (`v1.0`):**
 
-## Thiết kế thí nghiệm
+| Phím / Thao tác | Chức năng |
+|---|---|
+| `WASD` | Di chuyển nhân vật quanh đấu trường |
+| `Chuột trái` | Tấn công combo 2 nhát kiếm (`Slash1` / `Slash2`) |
+| `Space` | Lăn né có khung bất tử (I-frame) |
+| `Giữ Chuột phải + Kéo chuột` | Xoay góc nhìn camera mượt quanh nhân vật |
+| `ESC` | Tạm dừng trò chơi (bấm phím bất kỳ để tiếp tục) |
+| `H` | Bật / Tắt bảng hướng dẫn điều khiển (tự khóa tạm chiến đấu khi mở) |
+| `F9` | Bật / Tắt bộ đo hiệu năng NFR (Avg FPS, 1% Low FPS, `SceneLoadMs`) |
 
-- **Biến thay đổi:** cách báo đòn. Nhóm A chỉ báo bằng màu; nhóm B báo bằng màu + hình + âm, thời lượng tính theo ngân sách thời gian phản ứng.
-- **Giữ cố định:** cùng boss, cùng hitbox, cùng hướng dẫn, cùng câu hỏi; Khát máu LV4 và các tính năng tự chọn tắt khi đo. Hai nhóm dùng cùng một bản build, đổi chế độ bằng cờ cấu hình.
-- **Người tham gia:** ít nhất 20 người (nhóm A ≥ 8, nhóm B ≥ 12), trong đó ít nhất 10 người ngoài nhóm bạn thân.
-- **Pilot:** nhóm chơi game Zalo (~10 người), đại diện Văn Đức Đạt, đã đồng ý thử.
-- **Lưu ý:** mẫu nhỏ nên chỉ mô tả xu hướng, không tuyên bố ý nghĩa thống kê.
+---
 
-## Phạm vi sản phẩm (MVP)
+### Cách 2: Mở và chạy từ Unity Editor
 
-| Mức | Nội dung | Tuần |
-|---|---|---|
-| Must #1 | Lõi chiến đấu C# chạy theo bước thời gian cố định: di chuyển, tấn công, **Né hoàn hảo**, 1 kẻ địch; telemetry ≥ 3 sự kiện; test tự động cho cửa sổ Né | W4 |
-| Must #2 | **Parry** (shotgun bắn quạt) + thanh **Tư thế**; boss ≤ 4 loại đòn; hai chế độ báo đòn A/B; phát hành itch.io, gửi dữ liệu lên Google Form/Sheets | W5 |
-| Must #3 | **Khát máu** LV1–3; bộ đo đầy đủ (log từng đòn + phiếu hỏi sau mỗi lần thua) | W6 |
-| Không làm | Multiplayer, AI sinh nội dung, backend riêng, bản mobile | — |
+1. Cài đặt đúng phiên bản **Unity 6.3 LTS (`6000.3.11f1`)** (xem `ProjectSettings/ProjectVersion.txt`).
+2. Clone repository và mở thư mục dự án bằng Unity Hub.
+3. Mở scene chính: `Assets/Scenes/SampleScene.unity`.
+4. Chọn chế độ thí nghiệm A/B: tìm GameObject chứa component `BattleLoopManager` trong Hierarchy, chỉnh trường **`Build Mode`** (`ExperimentBuildMode`) trong Inspector sang:
+   - `GroupA_NoTelegraph` (Nhóm A – tắt vùng báo đỏ mặt sàn), hoặc
+   - `GroupB_WithTelegraph` (Nhóm B – bật vùng báo đỏ mặt sàn).
+   - Lưu scene (`Ctrl+S`) trước khi bấm **Play** hoặc xuất bản dựng (`File -> Build Profiles -> Build`).
+5. *(Tùy chọn)* Cấu hình gửi Telemetry về Proxy cục bộ mà **không lộ secret vào Git**:
 
-## Kế thừa từ Đồ án cơ sở
-
-Không dùng lại mã nguồn hay asset. Đồ án cơ sở là game thẻ bài theo lượt (1 vs 3, dungeon crawler, có skill, item, sự kiện); Death Relapse là game hành động thời gian thực, khác hoàn toàn về thể loại, cơ chế và nghệ thuật. Phần kế thừa là kỹ năng Unity/C# và quy trình Git.
-
-## Công nghệ
-
-Unity · C# (lõi luật chiến đấu tách thành thư viện riêng, có test tự động) · Git/GitHub · GitHub Actions + GameCI (Docker) · itch.io · Google Form/Sheets
-
-## Cấu trúc repo (dự kiến)
-
-```
-/Core          lõi luật chiến đấu (C# thuần)
-/Tests         test tự động
-/UnityProject  dự án Unity
-/docs          ADR, đặc tả đo
-/evidence      ảnh, log, minh chứng
-README.md
-CREDITS.md
+```powershell
+# Windows PowerShell (tại thư mục gốc dự án)
+Copy-Item telemetry_runtime_config.example.json telemetry_runtime_config.json
 ```
 
-## Tiến độ
+Sau đó chỉnh sửa `telemetryEndpoint` và `hmacSecretKey` trong `telemetry_runtime_config.json` (tệp này đã được loại trừ trong `.gitignore`).
 
-- [x] W1: vấn đề, câu hỏi nghiên cứu, người chủ pilot, repo
-- [ ] W2: 5 phỏng vấn người chơi, 8 user story, phạm vi MVP
-- [ ] W3: C4 mức 1–2, 3 ADR, repo "Hello World"
-- [ ] W4–W6: Must #1, #2, #3
-- [x] W7: bảo mật, Docker, CI, đóng băng v0.9
-- [ ] W8: pilot ≥ 20 người, bảng trước–sau, chi phí
-- [ ] W9–W10: báo cáo, slide, video demo, v1.0
+---
 
-## Hướng dẫn chạy DevSecOps, Docker & Kiểm thử (Dành cho GVHD / Chấm điểm Tuần 7 – `v0.9`)
+### Cách 3: Khởi chạy Telemetry Security Proxy bằng Docker
 
-Toàn bộ khóa bí mật (`HMAC_SECRET`) và URL đích (`APPS_SCRIPT_URL`) **tuyệt đối không hardcode trong mã nguồn Unity/Python hay bản build** mà chỉ nạp qua biến môi trường hoặc tệp cấu hình cục bộ (đã nằm trong `.gitignore`).
+1. Tạo tệp biến môi trường cục bộ từ mẫu (đã nằm trong `.gitignore`, mặc định `DRY_RUN=true`):
 
-### 1. Cấu hình biến môi trường cục bộ
-Sao chép tệp mẫu thành `.env` (dành cho Docker Proxy) và tùy chọn tạo `telemetry_runtime_config.json` (dành cho client Unity khi gửi sang proxy cục bộ):
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+```
 
 ```bash
 # Linux / macOS / Git Bash
 cp .env.example .env
-cp telemetry_runtime_config.example.json telemetry_runtime_config.json
-
-# Windows PowerShell
-Copy-Item .env.example .env
-Copy-Item telemetry_runtime_config.example.json telemetry_runtime_config.json
 ```
 
-> Lưu ý: Đặt cùng giá trị bí mật cho `HMAC_SECRET` trong `.env` và `hmacSecretKey` trong `telemetry_runtime_config.json` (hoặc biến môi trường `DR_TELEMETRY_HMAC_KEY`). Mặc định `DRY_RUN=true` để xác thực và ghi log kiểm toán cục bộ mà không cần URL Google Sheets thật.
+2. Build và khởi chạy container bằng Docker Compose:
 
-### 2. Khởi chạy Telemetry Security Proxy bằng Docker
-**Cách 1 — Dùng Docker Compose (khuyến nghị):**
 ```bash
-docker compose up --build -d
+docker compose up -d --build
 docker compose ps
 ```
 
-**Cách 2 — Dùng `docker build` và `docker run` thuần:**
-```bash
-docker build -t death-relapse-telemetry:v0.9 .
-docker run -d --name death-relapse-telemetry-proxy \
-  --env-file .env \
-  -p 8080:8080 \
-  death-relapse-telemetry:v0.9
-```
+3. Kiểm tra sức khỏe dịch vụ (`HTTP 200`):
 
-Dừng container sau khi kiểm tra:
 ```bash
-docker compose down
-# hoặc: docker rm -f death-relapse-telemetry-proxy
-```
-
-### 3. Kiểm tra `/health`, Demo chặn tấn công & Đo thực tế NFR-05
-```bash
-# Kiểm tra sức khỏe dịch vụ
 curl -i http://127.0.0.1:8080/health
+```
 
-# Chạy kịch bản minh chứng bảo mật (200 / 401 / 400 / 429) và đo độ trễ p50/p95 NFR-05
+4. Chạy kịch bản kiểm chứng bảo mật (chặn 5/5 tình huống tấn công `401 / 400 / 429`) và đo thực tế độ trễ `p50 / p95` (NFR-05):
+
+```bash
 python telemetry-service/scripts/attack_demo_and_p95.py --url http://127.0.0.1:8080 --secret change-me-local-secret
 ```
 
-### 4. Chạy bộ kiểm thử tự động cục bộ (giống GitHub Actions CI)
+5. Dừng và dọn container khi kết thúc:
+
 ```bash
-# 1) Kiểm thử C# thuần (.NET 8 NUnit link trực tiếp Assets/Scripts/Core/TelemetrySecurityCore.cs)
+docker compose down
+```
+
+---
+
+### Cách 4: Chạy trọn bộ 51 bài kiểm thử tự động
+
+Bộ kiểm thử gồm **51 bài test** (22 .NET NUnit + 13 Python pytest + 16 Unity EditMode):
+
+```bash
+# 1) 22 bài kiểm thử lõi bảo mật & bất biến C# (.NET 8 NUnit)
 dotnet test ci/DeathRelapse.CoreTests/DeathRelapse.CoreTests.csproj --verbosity normal
 
-# 2) Kiểm thử bảo mật Python FastAPI (pytest)
+# 2) 13 bài kiểm thử bảo mật Telemetry Security Proxy (Python pytest)
 pip install -r telemetry-service/requirements.txt
 pytest -v telemetry-service/tests/
 ```
 
-### 5. Danh sách tính năng đóng băng `v0.9`
-- **Không thêm gameplay mới** trong giai đoạn đóng băng: giữ nguyên 1 đấu trường, 1 Boss (2 đòn đánh), 1 Knight (combo 2 nhát + lăn né I-frame).
-- **Bảo mật 2 lớp:** Telemetry Security Proxy (HMAC-SHA256, chống Replay 300s, allow-list schema, chặn Formula Injection, bất biến `T == H + D + M`, Rate Limit 10 req/phút) + chống sửa file log cục bộ (`recordHash` + vá **TC-12** gửi bù khi Replay).
-- **3 Cải tiến UX playtest:** Onboarding Overlay (phím `H`), đánh bóng màn hình `THẤT BẠI` + dòng nhắc mở khóa Replay, thay toàn bộ SFX bằng 8 tệp `.mp3` sạch bản quyền + bước chân Knight đồng bộ Animation Event.
-- **Đo NFR & CI/CD:** `NfrBenchmarkRecorder` (`F9`), 14/14 Unity EditMode Tests + 10/10 .NET CI Core Tests + 13/13 Python Security Tests + Docker Smoke Test trên GitHub Actions.
+3) **16 bài kiểm thử Unity EditMode:** Mở Unity Editor -> `Window -> General -> Test Runner` -> thẻ **EditMode** -> bấm **Run All** (chạy 4 bộ test trong `Assets/Tests/EditMode/`).
 
-## Asset và bản quyền
+---
 
-Toàn bộ asset bên thứ ba và license được ghi trong `CREDITS.md`.
+## 4. Kiến trúc hệ thống & Phần mã nguồn tự phát triển
 
-## Khai báo sử dụng AI
+### Luồng dữ liệu Telemetry & Bảo mật
 
-Có dùng AI hỗ trợ soạn thảo, học và viết code; chi tiết trong Nhật ký AI. Commit do AI sinh phần lớn có tiền tố `[AI]`.
+```text
+Unity Client (SampleScene)
+   │  (1) Gom thống kê trận (T = H + D + M) + Khảo sát công bằng
+   ▼
+Local Storage (Application.persistentDataPath)
+   │  (2) Ký toàn vẹn recordHash (HMAC-SHA256 / SHA-256) + Hàng đợi ngoại tuyến (TC-12)
+   ▼
+Docker FastAPI Telemetry Security Proxy (telemetry-service/)
+   │  (3) 4 lớp bảo vệ: Rate Limit (IP) -> HMAC-SHA256 & Anti-Replay (300s)
+   │      -> Allow-list 12 trường & Chặn CSV/Formula Injection (OWASP A03)
+   │      -> Kiểm chứng bất biến T == H + D + M (OWASP A04)
+   ▼
+Google Apps Script Webhook  ──►  Google Sheets (DR_DuLieu)
+```
+
+### Danh mục mã nguồn cốt lõi tự phát triển
+
+| Thành phần | Đường dẫn thực tế trong repo | Vai trò chính |
+|---|---|---|
+| Lõi điều khiển Boss & Telegraph | `Assets/Scripts/Boss/BossAttackController.cs`, `BossAttackData.cs`, `BossHealth.cs`, `SwordHitbox.cs`, `BossAnimationEventRelay.cs` | State machine 2 đòn đánh (`Red Attack` hình quạt, `Strong Red Attack` `BoxLine`), đồng bộ hình học Hitbox–Telegraph, đếm `T = H + D + M` (0 B GC Alloc). |
+| Shader phủ vùng báo đòn | `Assets/Shaders/URP_TelegraphOverlay.shader` | Shader URP HLSL (`ZTest Always`, `Queue = Transparent+100`) hiển thị rõ vùng cảnh báo đỏ đè lên 11.550 cụm hoa 3D. |
+| Lõi điều khiển Player | `Assets/Scripts/Player/PlayerMovement.cs`, `PlayerAttackController.cs`, `PlayerDodge.cs`, `PlayerHealth.cs`, `PlayerAnimationEventRelay.cs` | Di chuyển WASD theo hướng camera, combo 2 nhát `Slash1`/`Slash2`, lăn né có I-frame, nhận sát thương. |
+| Camera, Vòng lặp, Telemetry & NFR | `Assets/Scripts/Core/CameraFollow.cs`, `BattleLoopManager.cs`, `TelemetryLogger.cs`, `TelemetrySecurityCore.cs`, `NfrBenchmarkRecorder.cs` | Camera chuột phải + `SphereCastNonAlloc`, tách nhóm A/B, ghi log chống giả mạo HMAC/Offline Queue (TC-12), đo NFR (`F9`). |
+| Giao diện & Âm thanh | `Assets/Scripts/UI/FirstTimeControlsOverlay.cs`, `PauseMenuOverlay.cs`, `PlayerHealthBarUI.cs`, `BossHealthBarUI.cs`, `Assets/Scripts/Audio/CombatAudioController.cs` | Bảng hướng dẫn phím `H`, màn hình `Tạm Dừng` (`ESC`), thanh máu HUD, điều phối 8 tệp SFX. |
+| Dịch vụ Telemetry Security Proxy | `telemetry-service/app/main.py`, `telemetry-service/app/security.py`, `telemetry-service/scripts/attack_demo_and_p95.py`, `Dockerfile`, `docker-compose.yml` | API FastAPI bảo mật 4 lớp, container non-root, kịch bản demo tấn công và đo độ trễ p95. |
+| Kiểm thử tự động & CI | `Assets/Tests/EditMode/` (16 test), `ci/DeathRelapse.CoreTests/` (22 test), `telemetry-service/tests/` (13 test), `.github/workflows/ci.yml` | Chuỗi CI 3 job (`.NET NUnit` + `Python pytest` + `Docker Smoke Test`) chạy tự động trên nhánh `main`. |
+
+---
+
+## 5. Kết quả Trước – Sau & Số liệu Thực nghiệm Pilot A/B
+
+### Bảng A – Kết quả Trước và Sau đánh bóng (`DR_DuLieu`, mốc đóng băng `v0.9`)
+
+| Giai đoạn đo | Quy mô mẫu | Tỉ lệ thắng (Win Rate) | Tỉ lệ né/tránh đòn `(D+M)/T` | Thời lượng trận TB | Quy lỗi `BossTelegraph_Unclear` |
+|---|---|---:|---:|---:|---:|
+| **Trước đánh bóng** (12/11–26/11) | 12 lượt (8A, 4B) | 41,67% (5/12) | 64,77% (57/88) | 53,82s | 42,86% (3/7 trận thua) |
+| **Kiểm chứng `v0.9`** (03/12) | 7 lượt (4A, 3B) | 42,86% (3/7) | 69,23% (36/52) | 55,18s | 25,00% (1/4 thua; **0%** ở Nhóm B) |
+| **Pilot người dùng thật `v0.9`** (04/12) | 8 sinh viên, 12 lượt (6A, 6B) · Lưu log **100%** | **58,33%** chung<br>Nhóm B **83,33%** vs Nhóm A **33,33%** (**+50,0 điểm %**) | **70,49%** chung<br>Nhóm B **80,00%** vs Nhóm A **59,65%** (**+20,35 điểm %** – đạt H1 ≥ 20%) | **88,96s** TB<br>(trung vị **96,49s**) | **0,00%** (5/5 trận thua chọn `PlayerSkill_Timing`) |
+
+> **Ghi nhận nổi bật từ Pilot `v0.9`:** Tỉ lệ né chuẩn bằng khung bất tử I-frame (`D/T`) ở Nhóm B đạt **10,77%**, cao gấp **2 lần** so với Nhóm A (**5,26%**). Mẫu Pilot có quy mô nhỏ (8 sinh viên, 12 lượt) nên kết quả dùng để mô tả xu hướng thực nghiệm, không tuyên bố ý nghĩa thống kê tổng thể.
+
+### Bảng B – Cải tiến kỹ thuật từ `v0.9` sang bản phát hành `v1.0`
+
+| Hạng mục | Thực trạng ở `v0.9` (Pilot) | Cải tiến ở `v1.0` (Release) |
+|---|---|---|
+| Hiển thị vùng báo đòn (Telegraph) | Vùng đỏ mặt sàn bị các cụm hoa 3D che khuất một phần ở góc nhìn nghiêng. | Tạo shader `URP_TelegraphOverlay.shader` (`ZTest Always`, `Queue = Transparent+100`) gán vào `M_Telegraph_Fill` và `M_Telegraph_Outline` để phủ rõ đè lên **11.550 cụm hoa 3D**. |
+| Điều khiển góc nhìn Camera | Khó quan sát Boss khi bị cột/tường chắn góc nhìn. | Hỗ trợ xoay camera mượt bằng **Giữ Chuột phải + Kéo chuột** kết hợp chống xuyên tường bằng `SphereCastNonAlloc` (**0 B GC Alloc**). |
+| Cảm giác chiến đấu & Hitbox | Cự ly lăn né hơi xa gây trôi khỏi tầm phản công; combo đầu tay dễ trượt. | Giảm **30% `rollSpeed`**, tinh chỉnh đòn `Slash1`, căn lại `BladeBase` / `BladeTip` và `comboResetTime`. |
+
+### Bảng C – Kết quả kiểm chứng 5/5 yêu cầu phi chức năng (NFR)
+
+| Mã NFR | Tiêu chí mục tiêu | Kết quả đo thực tế | Trạng thái |
+|---|---|---|:---:|
+| **NFR-01** | Hiệu năng khung hình (Avg FPS ≥ 60, 1% Low ổn định) | **82,12 Avg FPS** / **54,69 1% Low FPS** | Đạt |
+| **NFR-02** | Không phát sinh rác bộ nhớ vòng lặp chiến đấu | **0 B GC Alloc** trên vòng lặp chiến đấu & camera | Đạt |
+| **NFR-03** | Dung lượng bản dựng Windows x64 ≤ 300 MB | **141,50 MB** (Group A) & **141,49 MB** (Group B) | Đạt |
+| **NFR-04** | Thời gian nạp đấu trường `SceneLoadMs` ≤ 3.000 ms | **502,76 – 607,23 ms** | Đạt |
+| **NFR-05** | Bảo mật API, độ trễ Proxy & độ tin cậy Telemetry | **p95 = 2,32 ms** (local) / **3,70 ms** (Docker); chặn **5/5** tấn công API; **0%** mất log (**TC-12 PASS**) | Đạt |
+
+---
+
+## 6. Nguồn tài nguyên & Giấy phép
+
+- **Mã nguồn tự phát triển:** Phát hành theo giấy phép **MIT License** – xem chi tiết tại [`LICENSE`](LICENSE).
+- **Tài nguyên bên thứ ba (Third-Party Assets):**
+  - **Mô hình 3D nhân vật & vũ khí:** *Medival armored stylyzed Knight* (ValeriyUA, **CC BY 4.0**), *Stelae knight* (Muru / concept Shuohan, **CC BY 4.0**), *Moonbrand Arming Sword* (The Oakeshott Institute, **CC BY 3.0**).
+  - **Hoạt ảnh (Animations):** Adobe Mixamo (Royalty-free theo Adobe Software Licensing Agreement).
+  - **Âm thanh (8 tệp SFX `.mp3` trong `Assets/Audio/SFX/`):** Pixabay Content License (`Slash1`, `Slash2`, `Roll`, `Player Hurt`, `FootSteps_Knight`, `Boss Windup`, `BossSlash_1`, `BossSlash_2`).
+  - **Thư viện mã nguồn mở & nền tảng:** Unity 6.3 LTS & URP, `com.unity.cloud.gltfast`, FastAPI, Uvicorn, Pydantic, HTTPX, NUnit, pytest.
+  - Xem danh sách tác giả, nguồn gốc và điều khoản cấp phép đầy đủ tại [`CREDITS.md`](CREDITS.md).
+
+---
+
+## 7. Minh bạch sử dụng AI
+
+Dự án có sử dụng công cụ AI (Gemini / Antigravity) hỗ trợ thiết kế kiến trúc, viết mã nguồn, tối ưu shader/camera và rà soát tài liệu; toàn bộ quá trình cộng tác được ghi nhật ký minh bạch tại [`NguCanh.md`](NguCanh.md) và đánh dấu tiền tố `[AI]` trong lịch sử commit. Mọi thay đổi đều do sinh viên trực tiếp đọc hiểu, kiểm chứng thực tế qua **51 bài kiểm thử tự động**, GitHub Actions CI (3/3 job xanh) và vòng thử nghiệm Pilot trên người chơi thật.
